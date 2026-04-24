@@ -1,0 +1,41 @@
+// ============================================================
+// prisma/schema.prisma
+// ============================================================
+// SQLite para desarrollo local (no requiere instalar nada).
+// Para producción cambia provider a "postgresql" o "mysql".
+// NOTA: SQLite no soporta enums → usamos String con valores
+// controlados desde TypeScript.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  username  String   @unique
+  password  String                          // Siempre hasheado con bcrypt
+  role      String   @default("USER")       // "USER" | "ADMIN"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+}
+
+// Guardamos refresh tokens en DB para poder revocarlos al hacer logout
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
